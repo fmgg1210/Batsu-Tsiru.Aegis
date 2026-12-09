@@ -19,10 +19,6 @@ bool bmpAvailable = false;
 
 #define MQ135_PIN A0
 
-// MQ7
-
-#define MQ7_PIN A1
-
 // UV Sensor GUVA-S12SD
 
 #define UV_PIN A2
@@ -77,10 +73,6 @@ const int MQ135_MODERATE = 250;
 const int MQ135_DANGEROUS = 400;
 const int MQ135_CRITICAL = 600;
 
-const int MQ7_MODERATE = 200;
-const int MQ7_DANGEROUS = 400;
-const int MQ7_CRITICAL = 700;
-
 const float DUST_MODERATE = 0.05;
 const float DUST_DANGEROUS = 0.10;
 const float DUST_CRITICAL = 0.20;
@@ -102,7 +94,6 @@ float pressure = NAN;
 float altitude = NAN;
 
 int mq135Raw = 0;
-int mq7Raw = 0;
 
 int uvRaw = 0;
 float uvVoltage = 0;
@@ -118,7 +109,6 @@ int temperatureRisk = UPDATING;
 int humidityRisk = UPDATING;
 
 int mq135Risk = UPDATING;
-int mq7Risk = UPDATING;
 int dustRisk = UPDATING;
 
 int airQualityRisk = UPDATING;
@@ -167,24 +157,19 @@ const int MAX_ERRORS = 10;
 String errorCodes[MAX_ERRORS];
 int errorCount = 0;
 
-void setRGB(int pinR, int pinG, int pinB, bool red, bool green, bool blue)
-{
-  if (COMMON_ANODE)
-  {
+void setRGB(int pinR, int pinG, int pinB, bool red, bool green, bool blue) {
+  if (COMMON_ANODE) {
     digitalWrite(pinR, red ? LOW : HIGH);
     digitalWrite(pinG, green ? LOW : HIGH);
     digitalWrite(pinB, blue ? LOW : HIGH);
-  }
-  else
-  {
+  } else {
     digitalWrite(pinR, red ? HIGH : LOW);
     digitalWrite(pinG, green ? HIGH : LOW);
     digitalWrite(pinB, blue ? HIGH : LOW);
   }
 }
 
-void setAllRGB(bool red, bool green, bool blue)
-{
+void setAllRGB(bool red, bool green, bool blue) {
   setRGB(tempR, tempG, tempB, red, green, blue);
   setRGB(humR, humG, humB, red, green, blue);
   setRGB(airR, airG, airB, red, green, blue);
@@ -192,32 +177,21 @@ void setAllRGB(bool red, bool green, bool blue)
   setRGB(rainR, rainG, rainB, red, green, blue);
 }
 
-void setRiskColor(int pinR, int pinG, int pinB, int risk)
-{
-  if (risk == STABLE)
-  {
+void setRiskColor(int pinR, int pinG, int pinB, int risk) {
+  if (risk == STABLE) {
     setRGB(pinR, pinG, pinB, false, true, false);
-  }
-  else if (risk == MODERATE)
-  {
+  } else if (risk == MODERATE) {
     setRGB(pinR, pinG, pinB, true, true, false);
-  }
-  else if (risk == DANGEROUS)
-  {
+  } else if (risk == DANGEROUS) {
     setRGB(pinR, pinG, pinB, true, false, false);
-  }
-  else if (risk == CRITICAL)
-  {
+  } else if (risk == CRITICAL) {
     setRGB(pinR, pinG, pinB, true, false, true);
-  }
-  else
-  {
+  } else {
     setRGB(pinR, pinG, pinB, true, true, true);
   }
 }
 
-void startupLightTest()
-{
+void startupLightTest() {
   setAllRGB(false, false, false);
   delay(500);
 
@@ -237,40 +211,33 @@ void startupLightTest()
   delay(1500);
 }
 
-String riskText(int risk)
-{
-  if (risk == STABLE)
-  {
+String riskText(int risk) {
+  if (risk == STABLE) {
     return "STABLE";
   }
 
-  if (risk == MODERATE)
-  {
+  if (risk == MODERATE) {
     return "MODERATE";
   }
 
-  if (risk == DANGEROUS)
-  {
+  if (risk == DANGEROUS) {
     return "DANGEROUS";
   }
 
-  if (risk == CRITICAL)
-  {
+  if (risk == CRITICAL) {
     return "CRITICAL";
   }
 
   return "Updating...";
 }
 
-void resetMessages()
-{
+void resetMessages() {
   healthAlertCount = 0;
   materialAlertCount = 0;
   recommendationCount = 0;
   errorCount = 0;
 
-  for (int i = 0; i < MAX_ALERTS; i++)
-  {
+  for (int i = 0; i < MAX_ALERTS; i++) {
     healthAlerts[i] = "";
     materialAlerts[i] = "";
     recommendations[i] = "";
@@ -280,18 +247,14 @@ void resetMessages()
     recommendationSeverity[i] = STABLE;
   }
 
-  for (int i = 0; i < MAX_ERRORS; i++)
-  {
+  for (int i = 0; i < MAX_ERRORS; i++) {
     errorCodes[i] = "";
   }
 }
 
-bool messageExists(String list[], int count, const String &message)
-{
-  for (int i = 0; i < count; i++)
-  {
-    if (list[i] == message)
-    {
+bool messageExists(String list[], int count, const String &message) {
+  for (int i = 0; i < count; i++) {
+    if (list[i] == message) {
       return true;
     }
   }
@@ -304,38 +267,31 @@ void addSortedMessage(
   int severityList[],
   int &count,
   const String &message,
-  int severity)
-{
-  if (messageExists(list, count, message))
-  {
+  int severity) {
+  if (messageExists(list, count, message)) {
     return;
   }
 
   int position = count;
 
-  for (int i = 0; i < count; i++)
-  {
-    if (severity > severityList[i])
-    {
+  for (int i = 0; i < count; i++) {
+    if (severity > severityList[i]) {
       position = i;
       break;
     }
   }
 
-  if (position >= MAX_ALERTS)
-  {
+  if (position >= MAX_ALERTS) {
     return;
   }
 
   int lastPosition = count;
 
-  if (lastPosition >= MAX_ALERTS)
-  {
+  if (lastPosition >= MAX_ALERTS) {
     lastPosition = MAX_ALERTS - 1;
   }
 
-  for (int i = lastPosition; i > position; i--)
-  {
+  for (int i = lastPosition; i > position; i--) {
     list[i] = list[i - 1];
     severityList[i] = severityList[i - 1];
   }
@@ -343,64 +299,52 @@ void addSortedMessage(
   list[position] = message;
   severityList[position] = severity;
 
-  if (count < MAX_ALERTS)
-  {
+  if (count < MAX_ALERTS) {
     count++;
   }
 }
 
-void addHealthAlert(const String &message, int severity)
-{
+void addHealthAlert(const String &message, int severity) {
   addSortedMessage(
     healthAlerts,
     healthSeverity,
     healthAlertCount,
     message,
-    severity
-  );
+    severity);
 }
 
-void addMaterialAlert(const String &message, int severity)
-{
+void addMaterialAlert(const String &message, int severity) {
   addSortedMessage(
     materialAlerts,
     materialSeverity,
     materialAlertCount,
     message,
-    severity
-  );
+    severity);
 }
 
-void addRecommendation(const String &message, int severity)
-{
+void addRecommendation(const String &message, int severity) {
   addSortedMessage(
     recommendations,
     recommendationSeverity,
     recommendationCount,
     message,
-    severity
-  );
+    severity);
 }
 
-void addErrorCode(const String &code)
-{
-  for (int i = 0; i < errorCount; i++)
-  {
-    if (errorCodes[i] == code)
-    {
+void addErrorCode(const String &code) {
+  for (int i = 0; i < errorCount; i++) {
+    if (errorCodes[i] == code) {
       return;
     }
   }
 
-  if (errorCount < MAX_ERRORS)
-  {
+  if (errorCount < MAX_ERRORS) {
     errorCodes[errorCount] = code;
     errorCount++;
   }
 }
 
-float readDustDensity()
-{
+float readDustDensity() {
   digitalWrite(DUST_LED_PIN, LOW);
   delayMicroseconds(280);
 
@@ -414,18 +358,15 @@ float readDustDensity()
 
   float density = 0.17 * dustVoltage - 0.1;
 
-  if (density < 0)
-  {
+  if (density < 0) {
     density = 0;
   }
 
   return density;
 }
 
-float calculateDewPoint(float temp, float hum)
-{
-  if (hum <= 0 || hum > 100)
-  {
+float calculateDewPoint(float temp, float hum) {
+  if (hum <= 0 || hum > 100) {
     return NAN;
   }
 
@@ -437,567 +378,413 @@ float calculateDewPoint(float temp, float hum)
   return (b * alpha) / (a - alpha);
 }
 
-int classifyTemperature(float value)
-{
-  if (value < 0)
-  {
+int classifyTemperature(float value) {
+  if (value < 0) {
     return CRITICAL;
   }
 
-  if (value <= 9)
-  {
+  if (value <= 9) {
     return DANGEROUS;
   }
 
-  if (value <= 17)
-  {
+  if (value <= 17) {
     return MODERATE;
   }
 
-  if (value <= 28)
-  {
+  if (value <= 28) {
     return STABLE;
   }
 
-  if (value <= 34)
-  {
+  if (value <= 34) {
     return MODERATE;
   }
 
-  if (value <= 40)
-  {
+  if (value <= 40) {
     return DANGEROUS;
   }
 
   return CRITICAL;
 }
 
-int classifyHumidity(float value)
-{
-  if (value < 20 || value > 80)
-  {
+int classifyHumidity(float value) {
+  if (value < 20 || value > 80) {
     return CRITICAL;
   }
 
-  if ((value >= 20 && value <= 29) ||
-      (value >= 71 && value <= 80))
-  {
+  if ((value >= 20 && value <= 29) || (value >= 71 && value <= 80)) {
     return DANGEROUS;
   }
 
-  if ((value >= 30 && value <= 39) ||
-      (value >= 61 && value <= 70))
-  {
+  if ((value >= 30 && value <= 39) || (value >= 61 && value <= 70)) {
     return MODERATE;
   }
 
   return STABLE;
 }
 
-int classifyMQ135(int value)
-{
-  if (value >= MQ135_CRITICAL)
-  {
+int classifyMQ135(int value) {
+  if (value >= MQ135_CRITICAL) {
     return CRITICAL;
   }
 
-  if (value >= MQ135_DANGEROUS)
-  {
+  if (value >= MQ135_DANGEROUS) {
     return DANGEROUS;
   }
 
-  if (value >= MQ135_MODERATE)
-  {
+  if (value >= MQ135_MODERATE) {
     return MODERATE;
   }
 
   return STABLE;
 }
 
-int classifyMQ7(int value)
-{
-  if (value >= MQ7_CRITICAL)
-  {
+int classifyDust(float value) {
+  if (value >= DUST_CRITICAL) {
     return CRITICAL;
   }
 
-  if (value >= MQ7_DANGEROUS)
-  {
+  if (value >= DUST_DANGEROUS) {
     return DANGEROUS;
   }
 
-  if (value >= MQ7_MODERATE)
-  {
+  if (value >= DUST_MODERATE) {
     return MODERATE;
   }
 
   return STABLE;
 }
 
-int classifyDust(float value)
-{
-  if (value >= DUST_CRITICAL)
-  {
-    return CRITICAL;
-  }
-
-  if (value >= DUST_DANGEROUS)
-  {
-    return DANGEROUS;
-  }
-
-  if (value >= DUST_MODERATE)
-  {
-    return MODERATE;
-  }
-
-  return STABLE;
-}
-
-int classifyUV(float value)
-{
-  if (value <= 2.0)
-  {
+int classifyUV(float value) {
+  if (value <= 2.0) {
     return STABLE;
   }
 
-  if (value <= 5.0)
-  {
+  if (value <= 5.0) {
     return MODERATE;
   }
 
-  if (value <= 10.0)
-  {
+  if (value <= 10.0) {
     return DANGEROUS;
   }
 
   return CRITICAL;
 }
 
-int calculateAirQualityRisk()
-{
-  int score = mq135Risk + mq7Risk + dustRisk;
+int calculateAirQualityRisk() {
+  int score = mq135Risk + dustRisk;
   int result;
 
-  if (score <= 2)
-  {
+  if (score <= 2) {
     result = STABLE;
-  }
-  else if (score <= 4)
-  {
+  } else if (score <= 4) {
     result = MODERATE;
-  }
-  else if (score <= 6)
-  {
+  } else if (score <= 6) {
     result = DANGEROUS;
-  }
-  else
-  {
+  } else {
     result = CRITICAL;
   }
 
-  int highestComponent = max(mq135Risk, max(mq7Risk, dustRisk));
+  int highestComponent = max(mq135Risk, max(dustRisk));
 
-  if (result < highestComponent)
-  {
+  if (result < highestComponent) {
     result = highestComponent;
   }
 
   return result;
 }
 
-int calculateRainRisk()
-{
-  if (!dhtAvailable || !bmpAvailable)
-  {
+int calculateRainRisk() {
+  if (!dhtAvailable || !bmpAvailable) {
     return UPDATING;
   }
 
   float dewPoint = calculateDewPoint(temperature, humidity);
 
-  if (isnan(dewPoint))
-  {
+  if (isnan(dewPoint)) {
     return UPDATING;
   }
 
   float dewPointDifference = temperature - dewPoint;
   int rainScore = 0;
 
-  if (humidity >= 85)
-  {
+  if (humidity >= 85) {
     rainScore += 2;
-  }
-  else if (humidity >= 70)
-  {
+  } else if (humidity >= 70) {
     rainScore += 1;
   }
 
-  if (dewPointDifference <= 2)
-  {
+  if (dewPointDifference <= 2) {
     rainScore += 2;
-  }
-  else if (dewPointDifference <= 5)
-  {
+  } else if (dewPointDifference <= 5) {
     rainScore += 1;
   }
 
-  if (pressureChange <= -2.0)
-  {
+  if (pressureChange <= -2.0) {
     rainScore += 2;
-  }
-  else if (pressureChange <= -0.8)
-  {
+  } else if (pressureChange <= -0.8) {
     rainScore += 1;
   }
 
-  if (rainScore == 0)
-  {
+  if (rainScore == 0) {
     return STABLE;
   }
 
-  if (rainScore == 1)
-  {
+  if (rainScore == 1) {
     return MODERATE;
   }
 
-  if (rainScore <= 3)
-  {
+  if (rainScore <= 3) {
     return DANGEROUS;
   }
 
   return CRITICAL;
 }
 
-void updatePressureTrend()
-{
-  if (!bmpAvailable || isnan(pressure))
-  {
+void updatePressureTrend() {
+  if (!bmpAvailable || isnan(pressure)) {
     return;
   }
 
-  if (isnan(pressureReference))
-  {
+  if (isnan(pressureReference)) {
     pressureReference = pressure;
     pressureReferenceTime = millis();
     pressureChange = 0;
     return;
   }
 
-  if (millis() - pressureReferenceTime >= PRESSURE_TREND_INTERVAL)
-  {
+  if (millis() - pressureReferenceTime >= PRESSURE_TREND_INTERVAL) {
     pressureChange = pressure - pressureReference;
     pressureReference = pressure;
     pressureReferenceTime = millis();
   }
 }
 
-void readSensors()
-{
+void readSensors() {
   temperature = dht.readTemperature();
   humidity = dht.readHumidity();
 
   dhtAvailable =
-    !isnan(temperature) &&
-    !isnan(humidity) &&
-    humidity >= 0 &&
-    humidity <= 100;
+    !isnan(temperature) && !isnan(humidity) && humidity >= 0 && humidity <= 100;
 
-  if (!dhtAvailable)
-  {
+  if (!dhtAvailable) {
     temperatureRisk = UPDATING;
     humidityRisk = UPDATING;
     addErrorCode("T02");
-  }
-  else
-  {
+  } else {
     temperatureRisk = classifyTemperature(temperature);
     humidityRisk = classifyHumidity(humidity);
   }
 
-  if (bmpAvailable)
-  {
+  if (bmpAvailable) {
     pressure = bmp.readPressure() / 100.0;
     altitude = bmp.readAltitude(SEA_LEVEL_PRESSURE);
 
-    if (isnan(pressure) || pressure < 300 || pressure > 1100)
-    {
+    if (isnan(pressure) || pressure < 300 || pressure > 1100) {
       bmpAvailable = false;
       pressure = NAN;
       altitude = NAN;
       addErrorCode("P02");
-    }
-    else
-    {
+    } else {
       updatePressureTrend();
     }
-  }
-  else
-  {
+  } else {
     pressure = NAN;
     altitude = NAN;
     addErrorCode("P01");
   }
 
   mq135Raw = analogRead(MQ135_PIN);
-  mq7Raw = analogRead(MQ7_PIN);
 
   dustDensity = readDustDensity();
 
   dustAvailable =
-    dustRaw >= 0 &&
-    dustRaw <= 1023 &&
-    !isnan(dustDensity);
+    dustRaw >= 0 && dustRaw <= 1023 && !isnan(dustDensity);
 
   uvRaw = analogRead(UV_PIN);
   uvVoltage = uvRaw * (5.0 / 1023.0);
   uvIndex = uvVoltage / 0.1;
 
   uvAvailable =
-    uvRaw >= 0 &&
-    uvRaw <= 1023 &&
-    !isnan(uvIndex);
+    uvRaw >= 0 && uvRaw <= 1023 && !isnan(uvIndex);
 
-  if (!uvAvailable)
-  {
+  if (!uvAvailable) {
     uvRisk = UPDATING;
     addErrorCode("U02");
-  }
-  else
-  {
+  } else {
     uvRisk = classifyUV(uvIndex);
   }
 
-  if (!dustAvailable)
-  {
+  if (!dustAvailable) {
     dustRisk = UPDATING;
     addErrorCode("D02");
   }
 
-  if (millis() - systemStartTime < SENSOR_INITIALIZATION_TIME)
-  {
+  if (millis() - systemStartTime < SENSOR_INITIALIZATION_TIME) {
     airSensorsInitialized = false;
 
     mq135Risk = UPDATING;
-    mq7Risk = UPDATING;
     dustRisk = UPDATING;
     airQualityRisk = UPDATING;
-  }
-  else
-  {
+  } else {
     airSensorsInitialized = true;
 
     mq135Risk = classifyMQ135(mq135Raw);
-    mq7Risk = classifyMQ7(mq7Raw);
 
-    if (dustAvailable)
-    {
+    if (dustAvailable) {
       dustRisk = classifyDust(dustDensity);
     }
 
-    if (dustRisk == UPDATING)
-    {
+    if (dustRisk == UPDATING) {
       airQualityRisk = UPDATING;
       addErrorCode("Q05");
-    }
-    else
-    {
+    } else {
       airQualityRisk = calculateAirQualityRisk();
     }
   }
 
   rainRisk = calculateRainRisk();
 
-  if (rainRisk == UPDATING && (!dhtAvailable || !bmpAvailable))
-  {
+  if (rainRisk == UPDATING && (!dhtAvailable || !bmpAvailable)) {
     addErrorCode("R05");
   }
 }
 
-void generateAlerts()
-{
-  if (dhtAvailable)
-  {
-    if (temperature >= 29 && humidity < 30)
-    {
+void generateAlerts() {
+  if (dhtAvailable) {
+    if (temperature >= 29 && humidity < 30) {
       addHealthAlert(
         "Conditions that may contribute to dehydration.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addMaterialAlert(
         "Conditions that may cause material dryness.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addRecommendation(
         "Consider maintaining adequate hydration and reducing prolonged heat exposure.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addRecommendation(
         "Consider monitoring materials that may be sensitive to dry conditions.",
-        DANGEROUS
-      );
+        DANGEROUS);
     }
 
-    if (temperature >= 29 && humidity >= 70)
-    {
+    if (temperature >= 29 && humidity >= 70) {
       addHealthAlert(
         "Elevated thermal sensation.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addMaterialAlert(
         "Conditions may favor mold growth.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addRecommendation(
         "Consider improving ventilation when possible.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addRecommendation(
         "Consider monitoring materials that may be sensitive to humidity.",
-        DANGEROUS
-      );
+        DANGEROUS);
     }
 
-    if (temperature <= 9 && humidity >= 70)
-    {
+    if (temperature <= 9 && humidity >= 70) {
       addHealthAlert(
         "Cold and humid environmental conditions detected.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addMaterialAlert(
         "Conditions may favor condensation on sensitive surfaces.",
-        DANGEROUS
-      );
+        DANGEROUS);
 
       addRecommendation(
         "Consider reducing moisture accumulation when possible.",
-        DANGEROUS
-      );
+        DANGEROUS);
     }
 
-    if (humidity > 80)
-    {
+    if (humidity > 80) {
       addMaterialAlert(
         "High humidity may affect sensitive materials.",
-        CRITICAL
-      );
+        CRITICAL);
 
       addRecommendation(
         "Consider protecting moisture-sensitive materials.",
-        CRITICAL
-      );
+        CRITICAL);
     }
 
-    if (humidity < 20)
-    {
+    if (humidity < 20) {
       addMaterialAlert(
         "Very dry conditions may affect sensitive materials.",
-        CRITICAL
-      );
+        CRITICAL);
 
       addRecommendation(
         "Consider monitoring materials that may be sensitive to dry conditions.",
-        CRITICAL
-      );
+        CRITICAL);
     }
   }
 
-  if (airSensorsInitialized)
-  {
-    if (airQualityRisk >= MODERATE)
-    {
+  if (airSensorsInitialized) {
+    if (airQualityRisk >= MODERATE) {
       addHealthAlert(
         "Air quality conditions require attention.",
-        airQualityRisk
-      );
+        airQualityRisk);
 
       addRecommendation(
         "Consider improving ventilation when possible.",
-        airQualityRisk
-      );
+        airQualityRisk);
     }
 
-    if (mq7Risk >= DANGEROUS)
-    {
-      addHealthAlert(
-        "Elevated carbon monoxide conditions detected.",
-        mq7Risk
-      );
 
       addRecommendation(
         "Consider moving to a well-ventilated area and requesting technical assistance.",
-        mq7Risk
-      );
+        mq7Risk);
     }
 
-    if (dustRisk >= MODERATE)
-    {
+    if (dustRisk >= MODERATE) {
       addHealthAlert(
         "Airborne particles may affect respiratory comfort.",
-        dustRisk
-      );
+        dustRisk);
 
       addMaterialAlert(
         "Airborne particles may accumulate on surfaces.",
-        dustRisk
-      );
+        dustRisk);
 
       addRecommendation(
         "Consider protecting equipment and materials from dust.",
-        dustRisk
-      );
+        dustRisk);
     }
   }
 
-  if (uvAvailable && uvRisk >= MODERATE)
-  {
+  if (uvAvailable && uvRisk >= MODERATE) {
     addHealthAlert(
       "Elevated UV exposure detected.",
-      uvRisk
-    );
+      uvRisk);
 
     addRecommendation(
       "Consider appropriate sun protection measures.",
-      uvRisk
-    );
+      uvRisk);
   }
 
-  if (rainRisk >= DANGEROUS)
-  {
-    if (rainRisk == CRITICAL)
-    {
+  if (rainRisk >= DANGEROUS) {
+    if (rainRisk == CRITICAL) {
       addMaterialAlert(
         "Very high probability of rain.",
-        CRITICAL
-      );
-    }
-    else
-    {
+        CRITICAL);
+    } else {
       addMaterialAlert(
         "High probability of rain.",
-        DANGEROUS
-      );
+        DANGEROUS);
     }
 
     addRecommendation(
       "Consider protecting materials that may be sensitive to rain or moisture.",
-      rainRisk
-    );
+      rainRisk);
   }
 }
 
-void calculateOverallRisk()
-{
+void calculateOverallRisk() {
   overallRisk = STABLE;
 
-  int risks[5] =
-  {
+  int risks[5] = {
     temperatureRisk,
     humidityRisk,
     airQualityRisk,
@@ -1007,28 +794,23 @@ void calculateOverallRisk()
 
   bool validRiskFound = false;
 
-  for (int i = 0; i < 5; i++)
-  {
-    if (risks[i] >= STABLE)
-    {
+  for (int i = 0; i < 5; i++) {
+    if (risks[i] >= STABLE) {
       validRiskFound = true;
 
-      if (risks[i] > overallRisk)
-      {
+      if (risks[i] > overallRisk) {
         overallRisk = risks[i];
       }
     }
   }
 
-  if (!validRiskFound)
-  {
+  if (!validRiskFound) {
     overallRisk = UPDATING;
     addErrorCode("O05");
   }
 }
 
-void updateLEDs()
-{
+void updateLEDs() {
   setRiskColor(tempR, tempG, tempB, temperatureRisk);
   setRiskColor(humR, humG, humB, humidityRisk);
   setRiskColor(airR, airG, airB, airQualityRisk);
@@ -1041,20 +823,17 @@ void printReading(
   float value,
   const String &unit,
   int risk,
-  bool available)
-{
+  bool available) {
   Serial.println(name + ":");
 
-  if (!available)
-  {
+  if (!available) {
     Serial.println("Updating...");
     return;
   }
 
   Serial.print(value, 2);
 
-  if (unit.length() > 0)
-  {
+  if (unit.length() > 0) {
     Serial.print(" ");
     Serial.print(unit);
   }
@@ -1063,43 +842,34 @@ void printReading(
   Serial.println(riskText(risk));
 }
 
-void printReport()
-{
+void printReport() {
   printReading(
     "TEMPERATURE",
     temperature,
     "C",
     temperatureRisk,
-    dhtAvailable
-  );
+    dhtAvailable);
 
   printReading(
     "HUMIDITY",
     humidity,
     "%",
     humidityRisk,
-    dhtAvailable
-  );
+    dhtAvailable);
 
   Serial.println("AIR QUALITY:");
 
-  if (!airSensorsInitialized || airQualityRisk == UPDATING)
-  {
+  if (!airSensorsInitialized || airQualityRisk == UPDATING) {
     Serial.println("Updating...");
-  }
-  else
-  {
+  } else {
     Serial.println(riskText(airQualityRisk));
   }
 
   Serial.println("UV EXPOSURE:");
 
-  if (!uvAvailable)
-  {
+  if (!uvAvailable) {
     Serial.println("Updating...");
-  }
-  else
-  {
+  } else {
     Serial.print("UV Index: ");
     Serial.println(uvIndex, 1);
     Serial.println(riskText(uvRisk));
@@ -1107,35 +877,26 @@ void printReport()
 
   Serial.println("RAIN PROBABILITY:");
 
-  if (rainRisk == UPDATING)
-  {
+  if (rainRisk == UPDATING) {
     Serial.println("Updating...");
-  }
-  else
-  {
+  } else {
     Serial.println(riskText(rainRisk));
   }
 
   Serial.println("ATMOSPHERIC PRESSURE:");
 
-  if (!bmpAvailable)
-  {
+  if (!bmpAvailable) {
     Serial.println("Updating...");
-  }
-  else
-  {
+  } else {
     Serial.print(pressure, 2);
     Serial.println(" hPa");
   }
 
   Serial.println("ESTIMATED ALTITUDE:");
 
-  if (!bmpAvailable)
-  {
+  if (!bmpAvailable) {
     Serial.println("Updating...");
-  }
-  else
-  {
+  } else {
     Serial.print(altitude, 2);
     Serial.println(" m");
   }
@@ -1145,14 +906,10 @@ void printReport()
 
   Serial.println("HEALTH RISK:");
 
-  if (healthAlertCount == 0)
-  {
+  if (healthAlertCount == 0) {
     Serial.println("No significant health risks detected.");
-  }
-  else
-  {
-    for (int i = 0; i < healthAlertCount; i++)
-    {
+  } else {
+    for (int i = 0; i < healthAlertCount; i++) {
       Serial.print("- ");
       Serial.println(healthAlerts[i]);
     }
@@ -1160,14 +917,10 @@ void printReport()
 
   Serial.println("MATERIAL RISK:");
 
-  if (materialAlertCount == 0)
-  {
+  if (materialAlertCount == 0) {
     Serial.println("No significant material risks detected.");
-  }
-  else
-  {
-    for (int i = 0; i < materialAlertCount; i++)
-    {
+  } else {
+    for (int i = 0; i < materialAlertCount; i++) {
       Serial.print("- ");
       Serial.println(materialAlerts[i]);
     }
@@ -1175,14 +928,10 @@ void printReport()
 
   Serial.println("RECOMMENDATIONS:");
 
-  if (recommendationCount == 0)
-  {
+  if (recommendationCount == 0) {
     Serial.println("Continue monitoring environmental conditions.");
-  }
-  else
-  {
-    for (int i = 0; i < recommendationCount; i++)
-    {
+  } else {
+    for (int i = 0; i < recommendationCount; i++) {
       Serial.print("- ");
       Serial.println(recommendations[i]);
     }
@@ -1192,33 +941,25 @@ void printReport()
   Serial.println(
     "Batsu is an environmental monitoring system. "
     "Recommendations are generated based on the environmental "
-    "conditions detected by the system."
-  );
+    "conditions detected by the system.");
 
   Serial.println(
     "If you have a specific medical condition or concerns related "
-    "to your health, please consult a healthcare professional."
-  );
+    "to your health, please consult a healthcare professional.");
 
-  if (errorCount > 0)
-  {
+  if (errorCount > 0) {
     Serial.println("SYSTEM STATUS:");
 
-    if (errorCount == 1)
-    {
+    if (errorCount == 1) {
       Serial.print("CODE: ");
-    }
-    else
-    {
+    } else {
       Serial.print("CODES: ");
     }
 
-    for (int i = 0; i < errorCount; i++)
-    {
+    for (int i = 0; i < errorCount; i++) {
       Serial.print(errorCodes[i]);
 
-      if (i < errorCount - 1)
-      {
+      if (i < errorCount - 1) {
         Serial.print(" ");
       }
     }
@@ -1230,58 +971,42 @@ void printReport()
   Serial.println();
 }
 
-void sendSerial1Data()
-{
+void sendSerial1Data() {
   Serial1.print("TEMP=");
 
-  if (dhtAvailable)
-  {
+  if (dhtAvailable) {
     Serial1.print(temperature, 2);
-  }
-  else
-  {
+  } else {
     Serial1.print("UPDATING");
   }
 
   Serial1.print(",HUM=");
 
-  if (dhtAvailable)
-  {
+  if (dhtAvailable) {
     Serial1.print(humidity, 2);
-  }
-  else
-  {
+  } else {
     Serial1.print("UPDATING");
   }
 
   Serial1.print(",PRESS=");
 
-  if (bmpAvailable)
-  {
+  if (bmpAvailable) {
     Serial1.print(pressure, 2);
-  }
-  else
-  {
+  } else {
     Serial1.print("UPDATING");
   }
 
   Serial1.print(",ALT=");
 
-  if (bmpAvailable)
-  {
+  if (bmpAvailable) {
     Serial1.print(altitude, 2);
-  }
-  else
-  {
+  } else {
     Serial1.print("UPDATING");
   }
 
   Serial1.print(",MQ135=");
   Serial1.print(mq135Raw);
-
-  Serial1.print(",MQ7=");
-  Serial1.print(mq7Raw);
-
+  
   Serial1.print(",DUST=");
   Serial1.print(dustDensity, 3);
 
@@ -1307,8 +1032,7 @@ void sendSerial1Data()
   Serial1.println(riskText(overallRisk));
 }
 
-void setup()
-{
+void setup() {
   Serial.begin(9600);
   Serial1.begin(115200);
 
@@ -1342,8 +1066,7 @@ void setup()
 
   bmpAvailable = bmp.begin(0x76);
 
-  if (!bmpAvailable)
-  {
+  if (!bmpAvailable) {
     bmpAvailable = bmp.begin(0x77);
   }
 
@@ -1353,10 +1076,8 @@ void setup()
   setAllRGB(true, true, true);
 }
 
-void loop()
-{
-  if (millis() - lastReadingTime < READING_INTERVAL)
-  {
+void loop() {
+  if (millis() - lastReadingTime < READING_INTERVAL) {
     return;
   }
 
